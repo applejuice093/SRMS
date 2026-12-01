@@ -438,6 +438,8 @@ public:
         list[idx] = updated;
         if (saveAllToFile())
             cout << "Student updated and file saved.\n";
+        else
+            cout << "Student updated in memory only; it will be saved again on exit.\n";
     }
 
     // Returns false (after saveAllToFile printed why) if the final save failed.

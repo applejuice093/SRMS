@@ -92,4 +92,11 @@ grep -q "No changes made" out.txt
 ! grep -q "Student updated" out.txt
 [ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected update result"; cat students.txt; exit 1; }
 
+# Update with a failing save says the change is only in memory.
+printf '1|A|20|CS|9.4\n' > students.txt
+mkdir students.txt.tmp
+printf '5\n1\nAsha\n\n\n\n6\n' | "$BIN" > out.txt || true
+grep -q "Student updated in memory only" out.txt
+rmdir students.txt.tmp
+
 echo "smoke test passed"
