@@ -337,22 +337,47 @@ public:
         cout << list.size() << " record(s).\n";
     }
 
+    // Searches by ID when the input is a number, otherwise by name: a
+    // case-insensitive "contains" match, so "asha" finds "Asha Rao".
     void searchStudent() const
     {
-        cout << "Enter ID to search: ";
-        int id = readNumber<int>("Invalid! Enter numeric ID: ");
-
-        int idx = findIndex(id);
-        if (idx == -1)
+        cout << "Enter ID or name to search: ";
+        string query = trim(readLine());
+        while (query.empty())
         {
-            cout << "Student not found.\n";
+            cout << "Enter an ID or part of a name: ";
+            query = trim(readLine());
         }
-        else
+
+        int id = 0;
+        if (parseNumber(query, id))
         {
+            int idx = findIndex(id);
+            if (idx == -1)
+            {
+                cout << "Student not found.\n";
+                return;
+            }
             cout << "\n--- Student Found ---\n";
             printTableHeader();
             list[idx].display();
+            return;
         }
+
+        string needle = toLower(query);
+        vector<const Student *> matches;
+        for (const auto &s : list)
+            if (toLower(s.name).find(needle) != string::npos)
+                matches.push_back(&s);
+        if (matches.empty())
+        {
+            cout << "Student not found.\n";
+            return;
+        }
+        cout << "\n--- " << matches.size() << " student(s) matching \"" << query << "\" ---\n";
+        printTableHeader();
+        for (const Student *s : matches)
+            s->display();
     }
 
     void deleteStudent()

@@ -99,4 +99,14 @@ printf '5\n1\nAsha\n\n\n\n6\n' | "$BIN" > out.txt || true
 grep -q "Student updated in memory only" out.txt
 rmdir students.txt.tmp
 
+# --- Search by name ---------------------------------------------------------
+# Non-numeric input searches names, case-insensitively and by substring.
+printf '1|Asha Rao|20|CS|9.4\n2|Ravi K|21|EE|8\n3|Rashmi|19|ME|7\n' > students.txt
+printf '3\nRA\n3\n\nzzz\n3\n2\n6\n' | "$BIN" > out.txt
+grep -q '3 student(s) matching "RA"' out.txt
+grep -q "Enter an ID or part of a name" out.txt
+grep -q "Student not found" out.txt
+grep -q "Student Found" out.txt
+grep -q '^2     Ravi K' out.txt
+
 echo "smoke test passed"
