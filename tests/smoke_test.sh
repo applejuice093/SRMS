@@ -84,4 +84,12 @@ printf '4\n1\nyikes\n4\n2\n  YES \n6\n' | "$BIN" > out.txt
 grep -q "Delete cancelled" out.txt
 [ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected delete result"; cat students.txt; exit 1; }
 
+# --- Update without changes -------------------------------------------------
+# Skipping every prompt reports "No changes made." and leaves the file alone.
+printf '1|A|20|CS|9.4\n' > students.txt
+printf '5\n1\n\n\n\n\n6\n' | "$BIN" > out.txt
+grep -q "No changes made" out.txt
+! grep -q "Student updated" out.txt
+[ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected update result"; cat students.txt; exit 1; }
+
 echo "smoke test passed"

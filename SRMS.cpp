@@ -427,6 +427,14 @@ public:
             cout << "GPA must be a number between 0 and 10: ";
         }
 
+        // Comparing the saved form avoids rewriting the file (and a confusing
+        // "updated" message) when every prompt was skipped.
+        if (updated.toLine() == list[idx].toLine())
+        {
+            cout << "No changes made.\n";
+            return;
+        }
+
         list[idx] = updated;
         if (saveAllToFile())
             cout << "Student updated and file saved.\n";
