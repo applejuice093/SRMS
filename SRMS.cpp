@@ -415,9 +415,10 @@ public:
             cout << "Student updated and file saved.\n";
     }
 
-    void saveOnExit() const
+    // Returns false (after saveAllToFile printed why) if the final save failed.
+    bool saveOnExit() const
     {
-        saveAllToFile();
+        return saveAllToFile();
     }
 };
 
@@ -440,7 +441,11 @@ int main()
         string choice;
         if (!getline(cin, choice))
         {
-            M.saveOnExit();
+            if (!M.saveOnExit())
+            {
+                cout << "\nInput closed. Could not save; recent changes are NOT in students.txt.\n";
+                return 1;
+            }
             cout << "\nInput closed. Saved and exiting.\n";
             return 0;
         }
@@ -469,7 +474,11 @@ int main()
             M.updateStudent();
             break;
         case 6:
-            M.saveOnExit();
+            if (!M.saveOnExit())
+            {
+                cout << "Could not save; recent changes are NOT in students.txt.\n";
+                return 1;
+            }
             cout << "Saved and exiting.\n";
             return 0;
         default:

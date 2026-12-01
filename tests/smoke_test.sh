@@ -66,9 +66,14 @@ grep -q '^7     Bartholomew Alex\.\.\. 20' out.txt
 # so instead of claiming the file was updated.
 printf '1|A|20|CS|9.4\n2|B|21|EE|8\n' > students.txt
 mkdir students.txt.tmp
-printf '4\n1\ny\n6\n' | "$BIN" > out.txt || true
+status=0
+printf '4\n1\ny\n6\n' | "$BIN" > out.txt || status=$?
 grep -q "Student deleted in memory only" out.txt
 ! grep -q "Student deleted and file updated" out.txt
+# ...and exiting must not claim it saved, and must report failure.
+grep -q "Could not save; recent changes are NOT in students.txt" out.txt
+! grep -q "Saved and exiting" out.txt
+[ "$status" -eq 1 ] || { echo "expected exit status 1, got $status"; exit 1; }
 grep -q '^1|A|' students.txt
 rmdir students.txt.tmp
 
