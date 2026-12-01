@@ -61,4 +61,15 @@ printf '7|Bartholomew Alexander Fitzgerald|20|CS|9\n' > students.txt
 printf '2\n6\n' | "$BIN" > out.txt
 grep -q '^7     Bartholomew Alex\.\.\. 20' out.txt
 
+# --- Save failures ------------------------------------------------------
+# A directory named students.txt.tmp makes every save fail; delete must say
+# so instead of claiming the file was updated.
+printf '1|A|20|CS|9.4\n2|B|21|EE|8\n' > students.txt
+mkdir students.txt.tmp
+printf '4\n1\ny\n6\n' | "$BIN" > out.txt || true
+grep -q "Student deleted in memory only" out.txt
+! grep -q "Student deleted and file updated" out.txt
+grep -q '^1|A|' students.txt
+rmdir students.txt.tmp
+
 echo "smoke test passed"

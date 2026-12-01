@@ -359,8 +359,10 @@ public:
         }
 
         list.erase(list.begin() + idx);
-        saveAllToFile();
-        cout << "Student deleted and file updated.\n";
+        if (saveAllToFile())
+            cout << "Student deleted and file updated.\n";
+        else
+            cout << "Student deleted in memory only; it will be saved again on exit.\n";
     }
 
     // Edits an existing record. Pressing Enter at a prompt keeps the current
