@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <iomanip>
 #include <string>
@@ -330,10 +331,18 @@ public:
             cout << "No records available.\n";
             return;
         }
+        // Records are kept in the order they were added; show them by ID so
+        // a long list is easy to scan. The file order is left unchanged.
+        vector<const Student *> sorted;
+        for (const auto &s : list)
+            sorted.push_back(&s);
+        sort(sorted.begin(), sorted.end(),
+             [](const Student *a, const Student *b) { return a->id < b->id; });
+
         cout << "\n--- Student Records ---\n";
         printTableHeader();
-        for (const auto &s : list)
-            s.display();
+        for (const Student *s : sorted)
+            s->display();
         cout << list.size() << " record(s).\n";
     }
 

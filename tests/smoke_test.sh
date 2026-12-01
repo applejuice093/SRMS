@@ -109,4 +109,12 @@ grep -q "Student not found" out.txt
 grep -q "Student Found" out.txt
 grep -q '^2     Ravi K' out.txt
 
+# --- Show All ordering --------------------------------------------------------
+# The table is sorted by ID even when the file is not; the file keeps its order.
+printf '30|C|20|CS|9\n4|A|20|CS|9\n12|B|20|CS|9\n' > students.txt
+printf '2\n6\n' | "$BIN" > out.txt
+[ "$(grep -E '^(4|12|30) ' out.txt | cut -d' ' -f1 | tr '\n' ' ')" = '4 12 30 ' ] \
+  || { echo "table not sorted by ID"; cat out.txt; exit 1; }
+[ "$(cut -d'|' -f1 students.txt | tr '\n' ' ')" = '30 4 12 ' ] || { echo "file order changed"; exit 1; }
+
 echo "smoke test passed"
