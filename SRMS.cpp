@@ -6,6 +6,7 @@
 #include <sstream>
 #include <cstdlib>
 #include <cstdio>
+#include <cctype>
 
 using namespace std;
 
@@ -44,6 +45,22 @@ string readTextField(const string &fieldName)
         value = trim(readLine());
     }
     return value;
+}
+
+// Returns `text` in lower case (ASCII only, which is all the menu needs).
+string toLower(string text)
+{
+    for (char &c : text)
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    return text;
+}
+
+// True only for a clear "y"/"yes" (any case, surrounding spaces ignored), so
+// a stray answer such as "yikes" or "  no" never deletes a record.
+bool isYes(const string &answer)
+{
+    string a = toLower(trim(answer));
+    return a == "y" || a == "yes";
 }
 
 // Parses the whole of `text` as a T, allowing surrounding spaces only.
@@ -352,7 +369,7 @@ public:
         cout << "Are you sure you want to delete student '" << list[idx].name << "' (y/n)? ";
         string ans;
         getline(cin, ans);
-        if (ans.empty() || (ans[0] != 'y' && ans[0] != 'Y'))
+        if (!isYes(ans))
         {
             cout << "Delete cancelled.\n";
             return;

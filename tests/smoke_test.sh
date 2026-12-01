@@ -77,4 +77,11 @@ grep -q "Could not save; recent changes are NOT in students.txt" out.txt
 grep -q '^1|A|' students.txt
 rmdir students.txt.tmp
 
+# --- Delete confirmation -------------------------------------------------
+# Only y/yes (any case, spaces ignored) confirms; "yikes" must not delete.
+printf '1|A|20|CS|9.4\n2|B|21|EE|8\n' > students.txt
+printf '4\n1\nyikes\n4\n2\n  YES \n6\n' | "$BIN" > out.txt
+grep -q "Delete cancelled" out.txt
+[ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected delete result"; cat students.txt; exit 1; }
+
 echo "smoke test passed"
