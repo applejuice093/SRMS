@@ -127,4 +127,11 @@ grep -qx '9|Kept|20|CS|9' students.txt.recovered
 [ ! -e students.txt.tmp ] || { echo "temp file left behind"; exit 1; }
 rm -f students.txt.recovered
 
+# Only the first 10 skipped line numbers are listed.
+: > students.txt
+for i in $(seq 1 12); do echo "bad line $i" >> students.txt; done
+printf '6\n' | "$BIN" > out.txt
+grep -q "skipped 12 invalid or duplicate line(s) in students.txt (line numbers: 1 2 3 4 5 6 7 8 9 10 ... and 2 more)" out.txt
+rm -f students.txt.bak
+
 echo "smoke test passed"

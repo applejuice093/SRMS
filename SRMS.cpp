@@ -322,8 +322,13 @@ public:
         {
             cout << "Warning: skipped " << skipped.size()
                  << " invalid or duplicate line(s) in students.txt (line numbers:";
-            for (int n : skipped)
-                cout << ' ' << n;
+            // A badly damaged file could have thousands of bad lines; listing
+            // the first few is enough to find them in the .bak copy.
+            const size_t maxListed = 10;
+            for (size_t i = 0; i < skipped.size() && i < maxListed; ++i)
+                cout << ' ' << skipped[i];
+            if (skipped.size() > maxListed)
+                cout << " ... and " << (skipped.size() - maxListed) << " more";
             cout << ").\n";
             ifstream src("students.txt", ios::binary);
             ofstream bak("students.txt.bak", ios::binary | ios::trunc);
