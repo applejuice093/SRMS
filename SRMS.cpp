@@ -3,7 +3,9 @@
 #include <iomanip>
 #include <string>
 #include <vector>
+#include <filesystem>
 #include <fstream>
+#include <system_error>
 #include <sstream>
 #include <cstdlib>
 #include <cstdio>
@@ -266,12 +268,34 @@ class StudentManager
         return true;
     }
 
+    // A students.txt.tmp left behind means an earlier save could not replace
+    // students.txt (the error message points users to it). The next save
+    // truncates that file, so move it aside first instead of losing it.
+    static void recoverInterruptedSave()
+    {
+        error_code ec;
+        if (!filesystem::is_regular_file("students.txt.tmp", ec))
+            return;
+        if (filesystem::exists("students.txt.recovered", ec))
+        {
+            cout << "Warning: students.txt.tmp is left over from an unfinished save and "
+                    "students.txt.recovered already exists; it will be overwritten by the next save.\n";
+            return;
+        }
+        filesystem::rename("students.txt.tmp", "students.txt.recovered", ec);
+        if (ec)
+            cout << "Warning: could not move the leftover students.txt.tmp aside: " << ec.message() << "\n";
+        else
+            cout << "Note: an earlier save did not finish; its data was moved to students.txt.recovered.\n";
+    }
+
 public:
     // Loads students.txt. Lines that are malformed or repeat an earlier ID
     // are skipped with a warning; because the next save rewrites the file,
     // the original is first copied to students.txt.bak so nothing is lost.
     void loadFromFile()
     {
+        recoverInterruptedSave();
         list.clear();
         ifstream in("students.txt");
         if (!in)

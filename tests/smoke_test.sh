@@ -117,4 +117,14 @@ printf '2\n6\n' | "$BIN" > out.txt
   || { echo "table not sorted by ID"; cat out.txt; exit 1; }
 [ "$(cut -d'|' -f1 students.txt | tr '\n' ' ')" = '30 4 12 ' ] || { echo "file order changed"; exit 1; }
 
+# --- Leftover temp file -------------------------------------------------------
+# A students.txt.tmp from an unfinished save is moved aside, not overwritten.
+printf '1|A|20|CS|9.4\n' > students.txt
+printf '9|Kept|20|CS|9\n' > students.txt.tmp
+printf '6\n' | "$BIN" > out.txt
+grep -q "moved to students.txt.recovered" out.txt
+grep -qx '9|Kept|20|CS|9' students.txt.recovered
+[ ! -e students.txt.tmp ] || { echo "temp file left behind"; exit 1; }
+rm -f students.txt.recovered
+
 echo "smoke test passed"
