@@ -1,12 +1,15 @@
+#include <algorithm>
 #include <iostream>
 #include <iomanip>
 #include <string>
 #include <vector>
+#include <filesystem>
 #include <fstream>
+#include <system_error>
 #include <sstream>
-#include <limits>
 #include <cstdlib>
 #include <cstdio>
+#include <cctype>
 
 using namespace std;
 
@@ -45,6 +48,22 @@ string readTextField(const string &fieldName)
         value = trim(readLine());
     }
     return value;
+}
+
+// Returns `text` in lower case (ASCII only, which is all the menu needs).
+string toLower(string text)
+{
+    for (char &c : text)
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    return text;
+}
+
+// True only for a clear "y"/"yes" (any case, surrounding spaces ignored), so
+// a stray answer such as "yikes" or "  no" never deletes a record.
+bool isYes(const string &answer)
+{
+    string a = toLower(trim(answer));
+    return a == "y" || a == "yes";
 }
 
 // Parses the whole of `text` as a T, allowing surrounding spaces only.
@@ -249,12 +268,34 @@ class StudentManager
         return true;
     }
 
+    // A students.txt.tmp left behind means an earlier save could not replace
+    // students.txt (the error message points users to it). The next save
+    // truncates that file, so move it aside first instead of losing it.
+    static void recoverInterruptedSave()
+    {
+        error_code ec;
+        if (!filesystem::is_regular_file("students.txt.tmp", ec))
+            return;
+        if (filesystem::exists("students.txt.recovered", ec))
+        {
+            cout << "Warning: students.txt.tmp is left over from an unfinished save and "
+                    "students.txt.recovered already exists; it will be overwritten by the next save.\n";
+            return;
+        }
+        filesystem::rename("students.txt.tmp", "students.txt.recovered", ec);
+        if (ec)
+            cout << "Warning: could not move the leftover students.txt.tmp aside: " << ec.message() << "\n";
+        else
+            cout << "Note: an earlier save did not finish; its data was moved to students.txt.recovered.\n";
+    }
+
 public:
     // Loads students.txt. Lines that are malformed or repeat an earlier ID
     // are skipped with a warning; because the next save rewrites the file,
     // the original is first copied to students.txt.bak so nothing is lost.
     void loadFromFile()
     {
+        recoverInterruptedSave();
         list.clear();
         ifstream in("students.txt");
         if (!in)
@@ -281,8 +322,13 @@ public:
         {
             cout << "Warning: skipped " << skipped.size()
                  << " invalid or duplicate line(s) in students.txt (line numbers:";
-            for (int n : skipped)
-                cout << ' ' << n;
+            // A badly damaged file could have thousands of bad lines; listing
+            // the first few is enough to find them in the .bak copy.
+            const size_t maxListed = 10;
+            for (size_t i = 0; i < skipped.size() && i < maxListed; ++i)
+                cout << ' ' << skipped[i];
+            if (skipped.size() > maxListed)
+                cout << " ... and " << (skipped.size() - maxListed) << " more";
             cout << ").\n";
             ifstream src("students.txt", ios::binary);
             ofstream bak("students.txt.bak", ios::binary | ios::trunc);
@@ -314,29 +360,62 @@ public:
             cout << "No records available.\n";
             return;
         }
+        // Records are kept in the order they were added; show them by ID so
+        // a long list is easy to scan. The file order is left unchanged.
+        vector<const Student *> sorted;
+        for (const auto &s : list)
+            sorted.push_back(&s);
+        sort(sorted.begin(), sorted.end(),
+             [](const Student *a, const Student *b) { return a->id < b->id; });
+
         cout << "\n--- Student Records ---\n";
         printTableHeader();
-        for (const auto &s : list)
-            s.display();
+        for (const Student *s : sorted)
+            s->display();
         cout << list.size() << " record(s).\n";
     }
 
+    // Searches by ID when the input is a number, otherwise by name: a
+    // case-insensitive "contains" match, so "asha" finds "Asha Rao".
     void searchStudent() const
     {
-        cout << "Enter ID to search: ";
-        int id = readNumber<int>("Invalid! Enter numeric ID: ");
-
-        int idx = findIndex(id);
-        if (idx == -1)
+        cout << "Enter ID or name to search: ";
+        string query = trim(readLine());
+        while (query.empty())
         {
-            cout << "Student not found.\n";
+            cout << "Enter an ID or part of a name: ";
+            query = trim(readLine());
         }
-        else
+
+        int id = 0;
+        if (parseNumber(query, id))
         {
+            int idx = findIndex(id);
+            if (idx == -1)
+            {
+                cout << "Student not found.\n";
+                return;
+            }
             cout << "\n--- Student Found ---\n";
             printTableHeader();
             list[idx].display();
+            return;
         }
+
+        string needle = toLower(query);
+        vector<const Student *> matches;
+        for (const auto &s : list)
+            if (toLower(s.name).find(needle) != string::npos)
+                matches.push_back(&s);
+        if (matches.empty())
+        {
+            cout << "Student not found.\n";
+            return;
+        }
+        cout << "\n--- " << matches.size() << " student(s) matching \"" << query << "\" ---\n";
+        printTableHeader();
+        for (const Student *s : matches)
+            s->display();
     }
 
     void deleteStudent()
@@ -353,15 +432,17 @@ public:
         cout << "Are you sure you want to delete student '" << list[idx].name << "' (y/n)? ";
         string ans;
         getline(cin, ans);
-        if (ans.empty() || (ans[0] != 'y' && ans[0] != 'Y'))
+        if (!isYes(ans))
         {
             cout << "Delete cancelled.\n";
             return;
         }
 
         list.erase(list.begin() + idx);
-        saveAllToFile();
-        cout << "Student deleted and file updated.\n";
+        if (saveAllToFile())
+            cout << "Student deleted and file updated.\n";
+        else
+            cout << "Student deleted in memory only; it will be saved again on exit.\n";
     }
 
     // Edits an existing record. Pressing Enter at a prompt keeps the current
@@ -409,14 +490,25 @@ public:
             cout << "GPA must be a number between 0 and 10: ";
         }
 
+        // Comparing the saved form avoids rewriting the file (and a confusing
+        // "updated" message) when every prompt was skipped.
+        if (updated.toLine() == list[idx].toLine())
+        {
+            cout << "No changes made.\n";
+            return;
+        }
+
         list[idx] = updated;
         if (saveAllToFile())
             cout << "Student updated and file saved.\n";
+        else
+            cout << "Student updated in memory only; it will be saved again on exit.\n";
     }
 
-    void saveOnExit() const
+    // Returns false (after saveAllToFile printed why) if the final save failed.
+    bool saveOnExit() const
     {
-        saveAllToFile();
+        return saveAllToFile();
     }
 };
 
@@ -439,7 +531,11 @@ int main()
         string choice;
         if (!getline(cin, choice))
         {
-            M.saveOnExit();
+            if (!M.saveOnExit())
+            {
+                cout << "\nInput closed. Could not save; recent changes are NOT in students.txt.\n";
+                return 1;
+            }
             cout << "\nInput closed. Saved and exiting.\n";
             return 0;
         }
@@ -468,7 +564,11 @@ int main()
             M.updateStudent();
             break;
         case 6:
-            M.saveOnExit();
+            if (!M.saveOnExit())
+            {
+                cout << "Could not save; recent changes are NOT in students.txt.\n";
+                return 1;
+            }
             cout << "Saved and exiting.\n";
             return 0;
         default:

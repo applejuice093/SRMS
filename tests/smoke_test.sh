@@ -61,4 +61,77 @@ printf '7|Bartholomew Alexander Fitzgerald|20|CS|9\n' > students.txt
 printf '2\n6\n' | "$BIN" > out.txt
 grep -q '^7     Bartholomew Alex\.\.\. 20' out.txt
 
+# --- Save failures ------------------------------------------------------
+# A directory named students.txt.tmp makes every save fail; delete must say
+# so instead of claiming the file was updated.
+printf '1|A|20|CS|9.4\n2|B|21|EE|8\n' > students.txt
+mkdir students.txt.tmp
+status=0
+printf '4\n1\ny\n6\n' | "$BIN" > out.txt || status=$?
+grep -q "Student deleted in memory only" out.txt
+! grep -q "Student deleted and file updated" out.txt
+# ...and exiting must not claim it saved, and must report failure.
+grep -q "Could not save; recent changes are NOT in students.txt" out.txt
+! grep -q "Saved and exiting" out.txt
+[ "$status" -eq 1 ] || { echo "expected exit status 1, got $status"; exit 1; }
+grep -q '^1|A|' students.txt
+rmdir students.txt.tmp
+
+# --- Delete confirmation -------------------------------------------------
+# Only y/yes (any case, spaces ignored) confirms; "yikes" must not delete.
+printf '1|A|20|CS|9.4\n2|B|21|EE|8\n' > students.txt
+printf '4\n1\nyikes\n4\n2\n  YES \n6\n' | "$BIN" > out.txt
+grep -q "Delete cancelled" out.txt
+[ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected delete result"; cat students.txt; exit 1; }
+
+# --- Update without changes -------------------------------------------------
+# Skipping every prompt reports "No changes made." and leaves the file alone.
+printf '1|A|20|CS|9.4\n' > students.txt
+printf '5\n1\n\n\n\n\n6\n' | "$BIN" > out.txt
+grep -q "No changes made" out.txt
+! grep -q "Student updated" out.txt
+[ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected update result"; cat students.txt; exit 1; }
+
+# Update with a failing save says the change is only in memory.
+printf '1|A|20|CS|9.4\n' > students.txt
+mkdir students.txt.tmp
+printf '5\n1\nAsha\n\n\n\n6\n' | "$BIN" > out.txt || true
+grep -q "Student updated in memory only" out.txt
+rmdir students.txt.tmp
+
+# --- Search by name ---------------------------------------------------------
+# Non-numeric input searches names, case-insensitively and by substring.
+printf '1|Asha Rao|20|CS|9.4\n2|Ravi K|21|EE|8\n3|Rashmi|19|ME|7\n' > students.txt
+printf '3\nRA\n3\n\nzzz\n3\n2\n6\n' | "$BIN" > out.txt
+grep -q '3 student(s) matching "RA"' out.txt
+grep -q "Enter an ID or part of a name" out.txt
+grep -q "Student not found" out.txt
+grep -q "Student Found" out.txt
+grep -q '^2     Ravi K' out.txt
+
+# --- Show All ordering --------------------------------------------------------
+# The table is sorted by ID even when the file is not; the file keeps its order.
+printf '30|C|20|CS|9\n4|A|20|CS|9\n12|B|20|CS|9\n' > students.txt
+printf '2\n6\n' | "$BIN" > out.txt
+[ "$(grep -E '^(4|12|30) ' out.txt | cut -d' ' -f1 | tr '\n' ' ')" = '4 12 30 ' ] \
+  || { echo "table not sorted by ID"; cat out.txt; exit 1; }
+[ "$(cut -d'|' -f1 students.txt | tr '\n' ' ')" = '30 4 12 ' ] || { echo "file order changed"; exit 1; }
+
+# --- Leftover temp file -------------------------------------------------------
+# A students.txt.tmp from an unfinished save is moved aside, not overwritten.
+printf '1|A|20|CS|9.4\n' > students.txt
+printf '9|Kept|20|CS|9\n' > students.txt.tmp
+printf '6\n' | "$BIN" > out.txt
+grep -q "moved to students.txt.recovered" out.txt
+grep -qx '9|Kept|20|CS|9' students.txt.recovered
+[ ! -e students.txt.tmp ] || { echo "temp file left behind"; exit 1; }
+rm -f students.txt.recovered
+
+# Only the first 10 skipped line numbers are listed.
+: > students.txt
+for i in $(seq 1 12); do echo "bad line $i" >> students.txt; done
+printf '6\n' | "$BIN" > out.txt
+grep -q "skipped 12 invalid or duplicate line(s) in students.txt (line numbers: 1 2 3 4 5 6 7 8 9 10 ... and 2 more)" out.txt
+rm -f students.txt.bak
+
 echo "smoke test passed"

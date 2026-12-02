@@ -6,6 +6,9 @@ all: SRMS
 SRMS: SRMS.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
+run: SRMS
+	./SRMS
+
 # Run through bash so the test works even if the exec bit was lost
 # (for example after copying the repo from Windows).
 test: SRMS
@@ -14,4 +17,4 @@ test: SRMS
 clean:
 	rm -f SRMS SRMS.exe
 
-.PHONY: all test clean
+.PHONY: all run test clean

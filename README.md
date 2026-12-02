@@ -7,11 +7,15 @@ Records are stored in a plain text file, `students.txt`, in the folder you run i
 
 - Add a student, with validation for numbers (the whole line must be a number),
   ranges (positive ID, age 1-120, GPA 0-10) and duplicate IDs
-- List all students in a table, with long names shortened so columns line up
-- Search by ID
-- Update a student in place (press Enter to keep a field as it is)
-- Delete by ID, with a confirmation prompt
+- List all students in a table sorted by ID, with long names shortened so columns line up
+- Search by ID, or by name: any text that isn't a number lists every student
+  whose name contains it, ignoring case (`asha` finds `Asha Rao`)
+- Update a student in place (press Enter to keep a field as it is; if nothing
+  changes the file is left alone)
+- Delete by ID, with a confirmation prompt that only accepts `y` or `yes`
 - Saves after every change, and exits cleanly if input is closed
+- Tells you when a save fails instead of claiming it worked; if the final save
+  on exit fails, the program says so and exits with status 1
 
 ## Menu
 
@@ -30,7 +34,7 @@ You need a C++17 compiler (g++ or clang++).
 
 ```bash
 make          # builds ./SRMS
-./SRMS
+./SRMS        # or: make run
 ```
 
 Without make: `g++ -std=c++17 -O2 -o SRMS SRMS.cpp`.
@@ -60,7 +64,13 @@ skipped and listed in a warning, and the original file is copied to
 Files with Windows (CRLF) line endings load fine.
 
 Saves are written to `students.txt.tmp` and then renamed over `students.txt`,
-so an interrupted save doesn't leave a half-written file.
+so an interrupted save doesn't leave a half-written file. If a save could not
+finish and `students.txt.tmp` is still there the next time the program starts,
+it is moved to `students.txt.recovered` (and you are told) so that data isn't
+overwritten. Compare it with `students.txt` and keep whichever is right.
+
+If many lines are skipped while loading, the warning lists the first ten line
+numbers and how many more there were.
 
 ## Tests
 
@@ -70,7 +80,9 @@ make test
 
 This runs `tests/smoke_test.sh` (needs bash), which drives the menu through stdin
 in a temporary folder and checks the saved file. It covers adding, validation,
-search, update, delete, closed input, and loading bad or CRLF files.
+search by ID and name, sorting, update (including "no changes"), delete
+confirmation, failed saves, closed input, leftover temp files, and loading bad
+or CRLF files.
 
 ## Project files
 
