@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cctype>
+#include <cmath>
 
 using namespace std;
 
@@ -103,6 +104,10 @@ const double MAX_GPA = 10.0;
 bool isValidAge(int age) { return age >= MIN_AGE && age <= MAX_AGE; }
 bool isValidGpa(double gpa) { return gpa >= MIN_GPA && gpa <= MAX_GPA; }
 
+// The table shows GPAs with two decimals, so keep typed values to two
+// decimals as well; otherwise 8.256 is shown as 8.26 but saved as 8.256.
+double roundGpa(double gpa) { return round(gpa * 100.0) / 100.0; }
+
 class Student
 {
 public:
@@ -158,6 +163,7 @@ public:
             cout << "GPA must be between 0 and 10: ";
             gpa = readNumber<double>("Invalid! Enter a number: ");
         }
+        gpa = roundGpa(gpa);
     }
 
     // Prints one table row. Long text is shortened with "..." so it can't
@@ -499,6 +505,10 @@ public:
             updated.gpa = list[idx].gpa;
             cout << "GPA must be a number between 0 and 10: ";
         }
+        // Only round a newly typed GPA, so skipping the prompt never counts
+        // as a change for a value loaded from the file.
+        if (!text.empty())
+            updated.gpa = roundGpa(updated.gpa);
 
         // Comparing the saved form avoids rewriting the file (and a confusing
         // "updated" message) when every prompt was skipped.

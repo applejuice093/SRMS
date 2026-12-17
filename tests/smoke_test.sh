@@ -134,4 +134,16 @@ printf '6\n' | "$BIN" > out.txt
 grep -q "skipped 12 invalid or duplicate line(s) in students.txt (line numbers: 1 2 3 4 5 6 7 8 9 10 ... and 2 more)" out.txt
 rm -f students.txt.bak
 
+# --- GPA rounding --------------------------------------------------------------
+# Typed GPAs are kept to two decimals, matching what the table shows.
+rm -f students.txt
+printf '1\n5\nAsha\n20\nCS\n8.256\n6\n' | "$BIN" > /dev/null
+grep -qx '5|Asha|20|CS|8.26' students.txt || { echo "GPA not rounded on add"; cat students.txt; exit 1; }
+printf '5\n5\n\n\n\n7.333\n6\n' | "$BIN" > /dev/null
+grep -qx '5|Asha|20|CS|7.33' students.txt || { echo "GPA not rounded on update"; cat students.txt; exit 1; }
+# A loaded GPA with more decimals is left alone when the prompt is skipped.
+printf '5|Asha|20|CS|7.125\n' > students.txt
+printf '5\n5\n\n\n\n\n6\n' | "$BIN" > out.txt
+grep -q "No changes made" out.txt
+
 echo "smoke test passed"
