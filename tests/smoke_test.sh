@@ -5,6 +5,15 @@ BIN="$(cd "$(dirname "$0")/.." && pwd)/SRMS"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
+# Fails if PATTERN appears in FILE. A bare `! grep -q ...` line never stops
+# the script: bash's `set -e` ignores commands negated with `!`.
+refute_grep() {
+  if grep -q "$1" "$2"; then
+    echo "unexpected match for '$1' in $2" >&2
+    exit 1
+  fi
+}
+
 # Add two students, try a duplicate ID, search, delete one, exit.
 printf '1\n101\nAsha Rao\n20\nCS\n8.7\n1\n102\nRavi|K\nRavi K\n21\nEE\n11\n7.9\n1\n101\n103\nMeera\n19\nME\n9.1\n3\n102\n4\n101\ny\n6\n' \
   | "$BIN" > out.txt
@@ -14,7 +23,7 @@ grep -q "cannot contain '|'" out.txt
 grep -q "GPA must be between 0 and 10" out.txt
 grep -q "That ID already exists" out.txt
 [ "$(wc -l < students.txt)" -eq 2 ] || { echo "expected 2 records"; cat students.txt; exit 1; }
-! grep -q '^101|' students.txt
+refute_grep '^101|' students.txt
 grep -q '^102|Ravi K|21|EE|7.9' students.txt
 
 # Closing stdin must not hang.
@@ -69,10 +78,10 @@ mkdir students.txt.tmp
 status=0
 printf '4\n1\ny\n6\n' | "$BIN" > out.txt || status=$?
 grep -q "Student deleted in memory only" out.txt
-! grep -q "Student deleted and file updated" out.txt
+refute_grep "Student deleted and file updated" out.txt
 # ...and exiting must not claim it saved, and must report failure.
 grep -q "Could not save; recent changes are NOT in students.txt" out.txt
-! grep -q "Saved and exiting" out.txt
+refute_grep "Saved and exiting" out.txt
 [ "$status" -eq 1 ] || { echo "expected exit status 1, got $status"; exit 1; }
 grep -q '^1|A|' students.txt
 rmdir students.txt.tmp
@@ -89,7 +98,7 @@ grep -q "Delete cancelled" out.txt
 printf '1|A|20|CS|9.4\n' > students.txt
 printf '5\n1\n\n\n\n\n6\n' | "$BIN" > out.txt
 grep -q "No changes made" out.txt
-! grep -q "Student updated" out.txt
+refute_grep "Student updated" out.txt
 [ "$(cat students.txt)" = '1|A|20|CS|9.4' ] || { echo "unexpected update result"; cat students.txt; exit 1; }
 
 # Update with a failing save says the change is only in memory.
