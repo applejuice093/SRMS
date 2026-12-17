@@ -173,4 +173,10 @@ status=0
 "$BIN" a.txt b.txt < /dev/null > /dev/null 2> err.txt || status=$?
 [ "$status" -eq 2 ] && grep -q "Usage:" err.txt || { echo "expected usage error"; exit 1; }
 
+# --help prints usage without touching any data file.
+rm -f students.txt
+"$BIN" --help < /dev/null > out.txt
+grep -q "Usage:" out.txt
+[ ! -e students.txt ] && [ ! -e ./--help ] || { echo "--help created a file"; exit 1; }
+
 echo "smoke test passed"

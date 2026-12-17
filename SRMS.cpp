@@ -559,6 +559,13 @@ int main(int argc, char *argv[])
 {
     // An optional argument picks the data file, e.g. ./SRMS cse_2026.txt, so
     // separate classes can be kept in separate files.
+    if (argc == 2 && (string(argv[1]) == "-h" || string(argv[1]) == "--help"))
+    {
+        cout << "Usage: " << argv[0] << " [data-file]\n"
+             << "Interactive student record system. Records are kept in data-file\n"
+             << "(default: students.txt) as id|name|age|major|gpa lines.\n";
+        return 0;
+    }
     if (argc > 2 || (argc == 2 && string(argv[1]).empty()))
     {
         cerr << "Usage: " << argv[0] << " [data-file]   (default: students.txt)\n";
