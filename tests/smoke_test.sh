@@ -158,4 +158,19 @@ printf '1|A|20|CS|9\n2|B|20|CS|8\n3|C|20|CS|7.5\n' > students.txt
 printf '2\n6\n' | "$BIN" > out.txt
 grep -q '3 record(s). Average GPA: 8.17' out.txt || { echo "average GPA missing"; cat out.txt; exit 1; }
 
+# --- Data file argument --------------------------------------------------------------
+# A path argument is used instead of students.txt, with its own .tmp/.bak files.
+rm -f students.txt
+printf '1\n3\nMeera\n19\nME\n9.1\n6\n' | "$BIN" cse.txt > /dev/null
+grep -qx '3|Meera|19|ME|9.1' cse.txt || { echo "data file argument ignored"; exit 1; }
+[ ! -e students.txt ] || { echo "students.txt written despite argument"; exit 1; }
+printf 'junk\n' >> cse.txt
+printf '6\n' | "$BIN" cse.txt > out.txt
+grep -q "line(s) in cse.txt" out.txt
+[ -e cse.txt.bak ] || { echo "backup not named after the data file"; exit 1; }
+# Extra arguments print usage and exit with status 2.
+status=0
+"$BIN" a.txt b.txt < /dev/null > /dev/null 2> err.txt || status=$?
+[ "$status" -eq 2 ] && grep -q "Usage:" err.txt || { echo "expected usage error"; exit 1; }
+
 echo "smoke test passed"

@@ -319,6 +319,8 @@ class StudentManager
     }
 
 public:
+    explicit StudentManager(const string &file = "students.txt") : dataFile(file) {}
+
     const string &dataFileName() const { return dataFile; }
 
     // Loads students.txt. Lines that are malformed or repeat an earlier ID
@@ -553,9 +555,16 @@ public:
     }
 };
 
-int main()
+int main(int argc, char *argv[])
 {
-    StudentManager M;
+    // An optional argument picks the data file, e.g. ./SRMS cse_2026.txt, so
+    // separate classes can be kept in separate files.
+    if (argc > 2 || (argc == 2 && string(argv[1]).empty()))
+    {
+        cerr << "Usage: " << argv[0] << " [data-file]   (default: students.txt)\n";
+        return 2;
+    }
+    StudentManager M(argc == 2 ? argv[1] : "students.txt");
     M.loadFromFile();
 
     while (true)
