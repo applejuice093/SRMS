@@ -146,4 +146,11 @@ printf '5|Asha|20|CS|7.125\n' > students.txt
 printf '5\n5\n\n\n\n\n6\n' | "$BIN" > out.txt
 grep -q "No changes made" out.txt
 
+# --- Name search ordering --------------------------------------------------------
+# Name matches are listed by ID, like Show All, not in file order.
+printf '9|Rashmi|19|ME|7\n2|Asha Rao|20|CS|9.4\n5|Ravi K|21|EE|8\n' > students.txt
+printf '3\nra\n6\n' | "$BIN" > out.txt
+[ "$(grep -E '^(2|5|9) ' out.txt | cut -d' ' -f1 | tr '\n' ' ')" = '2 5 9 ' ] \
+  || { echo "name search not sorted by ID"; cat out.txt; exit 1; }
+
 echo "smoke test passed"

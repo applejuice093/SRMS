@@ -239,6 +239,12 @@ class StudentManager
                 return i;
         return -1;
     }
+    static void sortById(vector<const Student *> &students)
+    {
+        sort(students.begin(), students.end(),
+             [](const Student *a, const Student *b) { return a->id < b->id; });
+    }
+
     static void printTableHeader()
     {
         cout << left << setw(6) << "ID"
@@ -381,8 +387,7 @@ public:
         vector<const Student *> sorted;
         for (const auto &s : list)
             sorted.push_back(&s);
-        sort(sorted.begin(), sorted.end(),
-             [](const Student *a, const Student *b) { return a->id < b->id; });
+        sortById(sorted);
 
         cout << "\n--- Student Records ---\n";
         printTableHeader();
@@ -428,6 +433,8 @@ public:
             cout << "Student not found.\n";
             return;
         }
+        // Same order as Show All, so results are easy to compare.
+        sortById(matches);
         cout << "\n--- " << matches.size() << " student(s) matching \"" << query << "\" ---\n";
         printTableHeader();
         for (const Student *s : matches)
