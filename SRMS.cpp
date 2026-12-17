@@ -230,6 +230,13 @@ public:
 class StudentManager
 {
     vector<Student> list;
+    // The data file and the helper files derived from its name. Keeping them
+    // in one place means a different data file only has to be set here.
+    string dataFile = "students.txt";
+
+    string tmpFile() const { return dataFile + ".tmp"; }
+    string bakFile() const { return dataFile + ".bak"; }
+    string recoveredFile() const { return dataFile + ".recovered"; }
 
     // Returns the position of the student with this ID, or -1 if absent.
     int findIndex(int id) const
@@ -261,7 +268,7 @@ class StudentManager
     // file, so a failed or interrupted write can't leave a half-written file.
     bool saveAllToFile() const
     {
-        const char *tmpName = "students.txt.tmp";
+        const string tmpName = tmpFile();
         {
             ofstream out(tmpName, ios::trunc);
             if (!out)
@@ -275,16 +282,16 @@ class StudentManager
             if (!out)
             {
                 cout << "Error: failed while writing student records.\n";
-                remove(tmpName);
+                remove(tmpName.c_str());
                 return false;
             }
         }
         // POSIX rename() replaces the target atomically. On Windows it fails
         // if the target exists, so fall back to removing it and retrying.
-        if (rename(tmpName, "students.txt") != 0 &&
-            (remove("students.txt"), rename(tmpName, "students.txt") != 0))
+        if (rename(tmpName.c_str(), dataFile.c_str()) != 0 &&
+            (remove(dataFile.c_str()), rename(tmpName.c_str(), dataFile.c_str()) != 0))
         {
-            cout << "Error: cannot replace students.txt (data kept in " << tmpName << ").\n";
+            cout << "Error: cannot replace " << dataFile << " (data kept in " << tmpName << ").\n";
             return false;
         }
         return true;
@@ -293,25 +300,27 @@ class StudentManager
     // A students.txt.tmp left behind means an earlier save could not replace
     // students.txt (the error message points users to it). The next save
     // truncates that file, so move it aside first instead of losing it.
-    static void recoverInterruptedSave()
+    void recoverInterruptedSave() const
     {
         error_code ec;
-        if (!filesystem::is_regular_file("students.txt.tmp", ec))
+        if (!filesystem::is_regular_file(tmpFile(), ec))
             return;
-        if (filesystem::exists("students.txt.recovered", ec))
+        if (filesystem::exists(recoveredFile(), ec))
         {
-            cout << "Warning: students.txt.tmp is left over from an unfinished save and "
-                    "students.txt.recovered already exists; it will be overwritten by the next save.\n";
+            cout << "Warning: " << tmpFile() << " is left over from an unfinished save and "
+                 << recoveredFile() << " already exists; it will be overwritten by the next save.\n";
             return;
         }
-        filesystem::rename("students.txt.tmp", "students.txt.recovered", ec);
+        filesystem::rename(tmpFile(), recoveredFile(), ec);
         if (ec)
-            cout << "Warning: could not move the leftover students.txt.tmp aside: " << ec.message() << "\n";
+            cout << "Warning: could not move the leftover " << tmpFile() << " aside: " << ec.message() << "\n";
         else
-            cout << "Note: an earlier save did not finish; its data was moved to students.txt.recovered.\n";
+            cout << "Note: an earlier save did not finish; its data was moved to " << recoveredFile() << ".\n";
     }
 
 public:
+    const string &dataFileName() const { return dataFile; }
+
     // Loads students.txt. Lines that are malformed or repeat an earlier ID
     // are skipped with a warning; because the next save rewrites the file,
     // the original is first copied to students.txt.bak so nothing is lost.
@@ -319,7 +328,7 @@ public:
     {
         recoverInterruptedSave();
         list.clear();
-        ifstream in("students.txt");
+        ifstream in(dataFile);
         if (!in)
         {
             return;
@@ -343,7 +352,7 @@ public:
         if (!skipped.empty())
         {
             cout << "Warning: skipped " << skipped.size()
-                 << " invalid or duplicate line(s) in students.txt (line numbers:";
+                 << " invalid or duplicate line(s) in " << dataFile << " (line numbers:";
             // A badly damaged file could have thousands of bad lines; listing
             // the first few is enough to find them in the .bak copy.
             const size_t maxListed = 10;
@@ -352,12 +361,12 @@ public:
             if (skipped.size() > maxListed)
                 cout << " ... and " << (skipped.size() - maxListed) << " more";
             cout << ").\n";
-            ifstream src("students.txt", ios::binary);
-            ofstream bak("students.txt.bak", ios::binary | ios::trunc);
+            ifstream src(dataFile, ios::binary);
+            ofstream bak(bakFile(), ios::binary | ios::trunc);
             if (src && bak && (bak << src.rdbuf()))
-                cout << "The original file was copied to students.txt.bak.\n";
+                cout << "The original file was copied to " << bakFile() << ".\n";
             else
-                cout << "Warning: could not create students.txt.bak.\n";
+                cout << "Warning: could not create " << bakFile() << ".\n";
         }
     }
 
@@ -565,7 +574,7 @@ int main()
         {
             if (!M.saveOnExit())
             {
-                cout << "\nInput closed. Could not save; recent changes are NOT in students.txt.\n";
+                cout << "\nInput closed. Could not save; recent changes are NOT in " << M.dataFileName() << ".\n";
                 return 1;
             }
             cout << "\nInput closed. Saved and exiting.\n";
@@ -598,7 +607,7 @@ int main()
         case 6:
             if (!M.saveOnExit())
             {
-                cout << "Could not save; recent changes are NOT in students.txt.\n";
+                cout << "Could not save; recent changes are NOT in " << M.dataFileName() << ".\n";
                 return 1;
             }
             cout << "Saved and exiting.\n";
