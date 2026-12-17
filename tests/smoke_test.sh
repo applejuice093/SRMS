@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end smoke test: drives the menu through stdin in a temp directory.
 set -euo pipefail
+# Most checks are bare grep/[ ] commands; say which one stopped the test.
+trap 'echo "smoke test FAILED at line $LINENO" >&2' ERR
 BIN="$(cd "$(dirname "$0")/.." && pwd)/SRMS"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
