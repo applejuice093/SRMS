@@ -133,10 +133,10 @@ public:
         cout << "Enter Age (number): ";
         age = readNumber<int>("Invalid! Enter numeric age: ");
         while (age <= 0 || age > 120)
-            {
-                cout << "Age must be between 1 and 120: ";
-                age = readNumber<int>("Invalid! Enter a number: ");
-            }
+        {
+            cout << "Age must be between 1 and 120: ";
+            age = readNumber<int>("Invalid! Enter a number: ");
+        }
 
         cout << "Enter Major: ";
         major = readTextField("Major");
@@ -144,10 +144,10 @@ public:
         cout << "Enter GPA (number): ";
         gpa = readNumber<double>("Invalid! Enter numeric GPA: ");
         while (gpa < 0.0 || gpa > 10.0)
-            {
-                cout << "GPA must be between 0 and 10: ";
-                gpa = readNumber<double>("Invalid! Enter a number: ");
-            }
+        {
+            cout << "GPA must be between 0 and 10: ";
+            gpa = readNumber<double>("Invalid! Enter a number: ");
+        }
     }
 
     // Prints one table row. Long text is shortened with "..." so it can't
