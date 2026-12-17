@@ -6,10 +6,12 @@ Records are stored in a plain text file, `students.txt`, in the folder you run i
 ## Features
 
 - Add a student, with validation for numbers (the whole line must be a number),
-  ranges (positive ID, age 1-120, GPA 0-10) and duplicate IDs
-- List all students in a table sorted by ID, with long names shortened so columns line up
+  ranges (positive ID, age 1-120, GPA 0-10) and duplicate IDs; GPAs are kept
+  to two decimals (8.256 is saved as 8.26), matching the table
+- List all students in a table sorted by ID, with long names shortened so columns line up,
+  followed by the record count and average GPA
 - Search by ID, or by name: any text that isn't a number lists every student
-  whose name contains it, ignoring case (`asha` finds `Asha Rao`)
+  whose name contains it, ignoring case (`asha` finds `Asha Rao`), listed by ID
 - Update a student in place (press Enter to keep a field as it is; if nothing
   changes the file is left alone)
 - Delete by ID, with a confirmation prompt that only accepts `y` or `yes`
@@ -38,6 +40,19 @@ make          # builds ./SRMS
 ```
 
 Without make: `g++ -std=c++17 -O2 -o SRMS SRMS.cpp`.
+
+### Using a different data file
+
+By default records go to `students.txt` in the current folder. Pass a path to
+keep separate lists, for example one per class:
+
+```bash
+./SRMS cse_2026.txt          # or: make run ARGS=cse_2026.txt
+./SRMS --help                # prints usage
+```
+
+The backup, temp and recovered files described below are then named after
+that file (`cse_2026.txt.bak` and so on).
 On Windows (MinGW) the same command produces `SRMS.exe`.
 
 To start with example data, copy the sample file first:
@@ -81,8 +96,9 @@ make test
 This runs `tests/smoke_test.sh` (needs bash), which drives the menu through stdin
 in a temporary folder and checks the saved file. It covers adding, validation,
 search by ID and name, sorting, update (including "no changes"), delete
-confirmation, failed saves, closed input, leftover temp files, and loading bad
-or CRLF files.
+confirmation, failed saves, closed input, leftover temp files, loading bad
+or CRLF files, GPA rounding, the average GPA line, and the data file argument.
+If a check fails, the script prints the line number of the failing check.
 
 ## Project files
 
