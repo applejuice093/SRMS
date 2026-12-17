@@ -153,4 +153,9 @@ printf '3\nra\n6\n' | "$BIN" > out.txt
 [ "$(grep -E '^(2|5|9) ' out.txt | cut -d' ' -f1 | tr '\n' ' ')" = '2 5 9 ' ] \
   || { echo "name search not sorted by ID"; cat out.txt; exit 1; }
 
+# --- Average GPA ------------------------------------------------------------------
+printf '1|A|20|CS|9\n2|B|20|CS|8\n3|C|20|CS|7.5\n' > students.txt
+printf '2\n6\n' | "$BIN" > out.txt
+grep -q '3 record(s). Average GPA: 8.17' out.txt || { echo "average GPA missing"; cat out.txt; exit 1; }
+
 echo "smoke test passed"

@@ -393,7 +393,12 @@ public:
         printTableHeader();
         for (const Student *s : sorted)
             s->display();
-        cout << list.size() << " record(s).\n";
+        double total = 0.0;
+        for (const auto &s : list)
+            total += s.gpa;
+        ostringstream average;
+        average << fixed << setprecision(2) << total / list.size();
+        cout << list.size() << " record(s). Average GPA: " << average.str() << "\n";
     }
 
     // Searches by ID when the input is a number, otherwise by name: a
