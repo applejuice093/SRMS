@@ -93,6 +93,16 @@ T readNumber(const string &retryPrompt)
     return value;
 }
 
+// Valid ranges, shared by the Add and Update prompts and the file loader so
+// the three checks can't drift apart.
+const int MIN_AGE = 1;
+const int MAX_AGE = 120;
+const double MIN_GPA = 0.0;
+const double MAX_GPA = 10.0;
+
+bool isValidAge(int age) { return age >= MIN_AGE && age <= MAX_AGE; }
+bool isValidGpa(double gpa) { return gpa >= MIN_GPA && gpa <= MAX_GPA; }
+
 class Student
 {
 public:
@@ -132,7 +142,7 @@ public:
 
         cout << "Enter Age (number): ";
         age = readNumber<int>("Invalid! Enter numeric age: ");
-        while (age <= 0 || age > 120)
+        while (!isValidAge(age))
         {
             cout << "Age must be between 1 and 120: ";
             age = readNumber<int>("Invalid! Enter a number: ");
@@ -143,7 +153,7 @@ public:
 
         cout << "Enter GPA (number): ";
         gpa = readNumber<double>("Invalid! Enter numeric GPA: ");
-        while (gpa < 0.0 || gpa > 10.0)
+        while (!isValidGpa(gpa))
         {
             cout << "GPA must be between 0 and 10: ";
             gpa = readNumber<double>("Invalid! Enter a number: ");
@@ -200,9 +210,9 @@ public:
         parsed.major = trim(parts[3]);
         if (!parseNumber(parts[0], parsed.id) || parsed.id <= 0)
             return false;
-        if (!parseNumber(parts[2], parsed.age) || parsed.age <= 0 || parsed.age > 120)
+        if (!parseNumber(parts[2], parsed.age) || !isValidAge(parsed.age))
             return false;
-        if (!parseNumber(parts[4], parsed.gpa) || parsed.gpa < 0.0 || parsed.gpa > 10.0)
+        if (!parseNumber(parts[4], parsed.gpa) || !isValidGpa(parsed.gpa))
             return false;
         if (parsed.name.empty() || parsed.major.empty())
             return false;
@@ -470,7 +480,7 @@ public:
 
         cout << "Age [" << updated.age << "]: ";
         while (!(text = trim(readLine())).empty() &&
-               (!parseNumber(text, updated.age) || updated.age <= 0 || updated.age > 120))
+               (!parseNumber(text, updated.age) || !isValidAge(updated.age)))
         {
             updated.age = list[idx].age;
             cout << "Age must be a number between 1 and 120: ";
@@ -484,7 +494,7 @@ public:
 
         cout << "GPA [" << updated.gpa << "]: ";
         while (!(text = trim(readLine())).empty() &&
-               (!parseNumber(text, updated.gpa) || updated.gpa < 0.0 || updated.gpa > 10.0))
+               (!parseNumber(text, updated.gpa) || !isValidGpa(updated.gpa)))
         {
             updated.gpa = list[idx].gpa;
             cout << "GPA must be a number between 0 and 10: ";
