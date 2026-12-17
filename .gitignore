@@ -9,3 +9,7 @@ students.txt
 students.txt.bak
 students.txt.tmp
 students.txt.recovered
+# Helper files for data files passed on the command line (./SRMS cse.txt)
+*.txt.bak
+*.txt.tmp
+*.txt.recovered
